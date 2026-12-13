@@ -20,7 +20,7 @@ export function serveHttp(payload: any): string {
   return htmlResponse(404, "<!doctype html><title>Not found</title><p>Not found.</p>");
 }
 
-// ── Authenticated app-UI endpoints (/api/plugin-ui/diff/*) ────────────
+// ── Authenticated app-UI endpoints (/api/plugin-ui/diff-viewer/*) ────────────
 
 export function serveAuthed(payload: any): string {
   const method = (payload && typeof payload.method === "string" ? payload.method : "").toUpperCase();
@@ -29,16 +29,16 @@ export function serveAuthed(payload: any): string {
   const body = payload && typeof payload.body === "string" ? payload.body : "";
 
   try {
-    if (method === "GET" && path === "/api/plugin-ui/diff/repos") {
+    if (method === "GET" && path === "/api/plugin-ui/diff-viewer/repos") {
       return jsonResponse(200, listRepos());
     }
-    if (method === "GET" && path === "/api/plugin-ui/diff/files") {
+    if (method === "GET" && path === "/api/plugin-ui/diff-viewer/files") {
       return jsonResponse(200, listFiles(query));
     }
-    if (method === "GET" && path === "/api/plugin-ui/diff/file") {
+    if (method === "GET" && path === "/api/plugin-ui/diff-viewer/file") {
       return jsonResponse(200, getFile(query));
     }
-    if (method === "POST" && path === "/api/plugin-ui/diff/save") {
+    if (method === "POST" && path === "/api/plugin-ui/diff-viewer/save") {
       return jsonResponse(200, saveFile(body));
     }
   } catch (e) {

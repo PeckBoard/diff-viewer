@@ -449,7 +449,7 @@ export const PAGE = `<!doctype html>
     renderSidebar();
     clear(main);
     main.appendChild(el("p", "empty", "Loading " + f.path + "…"));
-    var q = "/api/plugin-ui/diff/file?path=" + encodeURIComponent(f.path);
+    var q = "/api/plugin-ui/diff-viewer/file?path=" + encodeURIComponent(f.path);
     if (f.oldPath) q += "&old_path=" + encodeURIComponent(f.oldPath);
     apiFetch(withRepo(q)).then(function (res) {
       if (res.status < 200 || res.status >= 300) {
@@ -557,7 +557,7 @@ export const PAGE = `<!doctype html>
     if (!ta || !btn) return;
     btn.disabled = true;
     btn.textContent = "Saving…";
-    apiFetch("/api/plugin-ui/diff/save", {
+    apiFetch("/api/plugin-ui/diff-viewer/save", {
       method: "POST",
       body: JSON.stringify({ repo: state.repo == null ? "" : state.repo, path: v.path, content: ta.value }),
     }).then(function (res) {
@@ -690,7 +690,7 @@ export const PAGE = `<!doctype html>
     sidebar.appendChild(el("p", "empty", "Loading…"));
     clear(main);
     main.appendChild(el("p", "empty", "Discovering git repositories…"));
-    apiFetch("/api/plugin-ui/diff/repos").then(function (res) {
+    apiFetch("/api/plugin-ui/diff-viewer/repos").then(function (res) {
       if (res.status < 200 || res.status >= 300) {
         clear(sidebar);
         showMainError(res.body || ("HTTP " + res.status));
@@ -760,7 +760,7 @@ export const PAGE = `<!doctype html>
     sidebar.appendChild(el("p", "empty", "Loading…"));
     clear(main);
     main.appendChild(el("p", "empty", "Select a file to view its changes."));
-    apiFetch(withRepo("/api/plugin-ui/diff/files")).then(function (res) {
+    apiFetch(withRepo("/api/plugin-ui/diff-viewer/files")).then(function (res) {
       if (res.status < 200 || res.status >= 300) {
         clear(sidebar);
         sidebar.appendChild(el("div", "error", res.body || ("HTTP " + res.status)));
@@ -783,7 +783,7 @@ export const PAGE = `<!doctype html>
   // Reload: re-discover repos but keep the current selection if it still exists.
   function reload() {
     var keep = state.repo;
-    apiFetch("/api/plugin-ui/diff/repos").then(function (res) {
+    apiFetch("/api/plugin-ui/diff-viewer/repos").then(function (res) {
       if (res.status < 200 || res.status >= 300) { loadRepos(); return; }
       var data;
       try { data = JSON.parse(res.body); } catch (e) { loadRepos(); return; }

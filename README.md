@@ -1,6 +1,6 @@
 # Peckboard Diff Viewer
 
-A Peckboard WASM plugin (Extism js-pdk / TypeScript) that shows every file in a
+A Peckboard plugin (component SDK / TypeScript) that shows every file in a
 git repository that **differs from the remote main branch** (`origin/main`) and
 gives you a full-featured viewer/editor for each one:
 
@@ -20,7 +20,7 @@ gives you a full-featured viewer/editor for each one:
 - **In-place editor**: edit any plain-text working-tree file and **Save** writes
   it straight back to disk.
 
-The plugin adds a **Diff Viewer** item to the Peckboard sidebar.
+The plugin adds a **Diff Viewer** item to the project and session pages.
 
 ## How it works
 
@@ -32,7 +32,7 @@ The plugin adds a **Diff Viewer** item to the Peckboard sidebar.
 | Changed files | `git diff --name-status -M origin/main` plus `git ls-files --others --exclude-standard` for untracked new files. |
 | File contents | `git show origin/main:<path>` for the old side; `peckboard_read_file` (text) / `peckboard_read_file_base64` (images) for the working-tree side. |
 | Editing | `peckboard_write_file` overwrites the working-tree file. |
-| UI | A self-contained HTML page served at `GET /plugin-api/v1/diff-viewer`, sandboxed in an iframe, talking to authed JSON endpoints under `/api/plugin-ui/diff/*` via the parent-proxied fetch bridge. |
+| UI | A self-contained HTML page served at `GET /plugin-api/v1/diff-viewer`, sandboxed in an iframe, talking to authed JSON endpoints under `/api/plugin-ui/diff-viewer/*` via the parent-proxied fetch bridge. |
 
 All git/file access is pinned by Peckboard core to the caller's project folder;
 the repo `prefix` only selects a subfolder within that boundary.
@@ -40,20 +40,21 @@ the repo `prefix` only selects a subfolder within that boundary.
 ### Endpoints
 
 - `GET /plugin-api/v1/diff-viewer` — the page (unauthenticated shell).
-- `GET /api/plugin-ui/diff/repos` — git repos discovered in the folder (`{ prefix, label }`).
-- `GET /api/plugin-ui/diff/files?repo=<prefix>` — changed-file list for one repo.
-- `GET /api/plugin-ui/diff/file?repo=<prefix>&path=<p>&old_path=<p>` — one file's two sides.
-- `POST /api/plugin-ui/diff/save` — `{ repo, path, content }`, saves the edit.
+- `GET /api/plugin-ui/diff-viewer/repos` — git repos discovered in the folder (`{ prefix, label }`).
+- `GET /api/plugin-ui/diff-viewer/files?repo=<prefix>` — changed-file list for one repo.
+- `GET /api/plugin-ui/diff-viewer/file?repo=<prefix>&path=<p>&old_path=<p>` — one file's two sides.
+- `POST /api/plugin-ui/diff-viewer/save` — `{ repo, path, content }`, saves the edit.
 
-### Permissions
+### Capabilities
 
-`contribute_sidebar`, `process_exec` (git), `project_files_read`,
-`project_files_write`, `user_authority`.
+From `manifest.json`: `exec` (program `git` only, no network), `files-read`,
+`files-write` (the caller's folder), `user-authority` (serve the authed
+endpoints). The page loads nothing from outside Peckboard (no `ui.connect`, no
+popups).
 
 ### Requirements
 
-- Peckboard core providing the `peckboard_read_file_base64` host function (added
-  alongside this plugin) for image rendering.
+- Peckboard 0.2.0 or newer (component plugin runtime).
 
 > **Note on old image versions:** the working-tree image renders fully. The
 > *previous* (origin/main) version of a changed image is a git blob that can't be
@@ -63,35 +64,20 @@ the repo `prefix` only selects a subfolder within that boundary.
 ## Build
 
 ```bash
-./build.sh          # installs deps on first run, outputs dist/plugin.wasm
-# or
-npm install
-npm run build
+npm ci
+npm run build       # peck-plugin-build → dist/diff-viewer.wasm (needs `peck-plugin` on PATH or $PECK_PLUGIN)
+peck-plugin check --repo . dist/diff-viewer.wasm
 ```
 
 ## Test
 
 ```bash
-npm test            # vitest — pure parsing/diff helpers
+npm test            # vitest — parsing helpers and the dispatch over fake host functions
 ```
 
 ## Publishing
 
-`dist/plugin.wasm` is the artifact. Publish it as a GitHub release asset, then
-add this entry to the Peckboard plugin registry (`plugins/registry.json`).
-Recompute the `sha256` after any rebuild with `sha256sum dist/plugin.wasm`:
-
-```json
-{
-  "id": "diff-viewer",
-  "name": "Diff Viewer",
-  "description": "Pick any git repo in the project/session folder, then get a side-by-side viewer/editor for every file that differs from origin/main, including new files and images, served as a WASM plugin.",
-  "author": "PeckBoard",
-  "homepage": "https://github.com/PeckBoard/diff-viewer",
-  "version": "0.3.2",
-  "hooks": ["http.request.before", "http.request.authed"],
-  "url": "https://github.com/PeckBoard/diff-viewer/releases/download/v0.3.2/diff-viewer.wasm",
-  "sha256": "181da08b514b94073b58bc4887addb54bd85d43b039417c33aa38e450e29a321",
-  "min_peckboard": "0.0.28"
-}
-```
+`.github/workflows/release.yml` builds the component with the SDK's reusable
+workflow; a tag `v<manifest version>` publishes `diff-viewer.wasm` and its
+`.sha256` as a GitHub release. The registry entry lives in `registry-v2.json`
+of `PeckBoard/plugins` (`capabilities` instead of `permissions`).

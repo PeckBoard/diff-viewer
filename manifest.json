@@ -1,0 +1,37 @@
+{
+  "id": "diff-viewer",
+  "name": "Diff Viewer",
+  "version": "1.0.0",
+  "description": "Diff viewer for Peckboard: pick any git repo in the project/session folder, then get a side-by-side viewer/editor for every file that differs from the remote main branch (origin/main), including new files and images.",
+  "concurrency": 1,
+  "capabilities": ["exec", "files-read", "files-write", "user-authority"],
+  "hooks": ["http.request.before", "http.request.authed"],
+  "exec": {
+    "programs": ["git"]
+  },
+  "routes": {
+    "public": [{ "method": "GET", "path": "/plugin-api/v1/diff-viewer" }],
+    "authed": [
+      { "method": "GET", "path": "/api/plugin-ui/diff-viewer/repos" },
+      { "method": "GET", "path": "/api/plugin-ui/diff-viewer/files" },
+      { "method": "GET", "path": "/api/plugin-ui/diff-viewer/file" },
+      { "method": "POST", "path": "/api/plugin-ui/diff-viewer/save" }
+    ]
+  },
+  "ui": {
+    "items": [
+      {
+        "kind": "project",
+        "id": "diff-viewer",
+        "label": "Diff Viewer",
+        "path": "/plugin-api/v1/diff-viewer"
+      },
+      {
+        "kind": "session",
+        "id": "diff-viewer",
+        "label": "Diff Viewer",
+        "path": "/plugin-api/v1/diff-viewer"
+      }
+    ]
+  }
+}
